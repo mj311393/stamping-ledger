@@ -274,7 +274,7 @@ render();
         renderPrev(j.warnings||[]);
         setMsg('解析出 '+sets.length+' 个产品段／'+sets.reduce(function(a,s){return a+s.rows.length;},0)+' 条，核对后点提交');
       })
-      .catch(function(e){ setMsg('解析失败：'+e,1); });
+      .catch(function(e){ setMsg('解析失败，稍后再试或刷新页面',1); });
   };
   sb.onclick=function(){
     var u=usr();
@@ -304,7 +304,7 @@ render();
           },15000);
         })(j.id,0);
       })
-      .catch(function(e){ setMsg('提交失败：'+e,1); });
+      .catch(function(e){ setMsg('提交失败，稍后再试或刷新页面',1); });
   };
 })();
 </script>
