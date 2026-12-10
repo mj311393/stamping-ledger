@@ -28,6 +28,21 @@
 <div class="to-main" style="display:flex;align-items:center;gap:8px;max-width:760px;margin:12px auto 0;padding:11px 14px;background:#fff6e5;border:1px solid #f0d59c;border-radius:11px;color:#8a5300;flex-wrap:wrap"><b style="font-size:13.5px;font-weight:800;margin-right:auto">当前为 GitHub 备用站</b><a href="https://stamping.yilufa.site/" style="text-decoration:none;background:#1f6feb;color:#fff;padding:7px 12px;border-radius:8px;font-size:12.5px;font-weight:700">主站</a></div>
 <div class="wrap">
 
+<section class="card" id="pasteCard">
+  <div class="h2row"><h2><span class="n">📥</span>粘贴录入（整段记录 → 自动入台账）</h2><button class="foldbtn" id="pToggle">展开</button></div>
+  <p class="sub">把当班记录整段粘进框里（产品名（线速N次）／生产时间：8:05-9:53／生产数：559／问题综述 1、2、3），解析后核对一遍再提交，后台自动入台账并刷新网页。</p>
+  <div id="pBody" style="display:none">
+    <textarea id="pText" placeholder="例：&#10;12月10日夜班产线生产：&#10;4PR后门外板（线速13次）&#10;生产时间：20:00-01:08&#10;生产数：1084&#10;首件检查正常 / 分区检查正常 / 抽检正常&#10;问题综述：&#10;1、op10擦模，累计4次耗时12分钟。&#10;2、op20卡废，累计3次耗时7分钟，已更换托料器。" style="width:100%;min-height:130px;box-sizing:border-box;font-size:13px;line-height:1.6;padding:9px;border:1px solid #d7dde3;border-radius:9px;font-family:inherit"></textarea>
+    <div class="filters" style="margin:8px 0">
+      <input type="date" id="pDate" style="flex:1">
+      <select id="pShift" style="flex:1"><option>白班</option><option>夜班</option></select>
+      <button class="foldbtn" id="pParse" style="flex:1">解析成记录</button>
+    </div>
+    <div id="pPrev"></div>
+    <button class="foldbtn" id="pSubmit" style="display:none;width:100%;margin-top:8px;padding:10px">提交入台账</button>
+    <div id="pMsg" class="sub" style="margin-top:8px"></div>
+  </div>
+</section>
 <section class="card">
   <div class="h2row"><h2><span class="n">05</span>生产台账（全部 46 批 · 494 条）</h2><button class="foldbtn" id="foldAll">全部展开</button></div>
   <p class="sub">搜 ID 号、产品名、工序或问题类型（ID 号就是工位分布表里零件的编号，如 125＝4PR前盖内板）；不搜正文内容。状态筛「仅看未闭环」＝所有还挂着的条目。</p>
@@ -180,6 +195,118 @@ function render(){
 }
 [q,st,bt].forEach(el=>el.addEventListener('input',function(){foldMode=null;render();}));
 render();
+
+// ===== 粘贴录入（整段记录 → intake 队列 → 后台自动入台账）=====
+(function(){
+  var CARD=document.getElementById('pasteCard');  if(!CARD) return;
+  var H=location.hostname;
+  if(!(H==='stamping.yilufa.site'||H==='127.0.0.1'||H==='localhost')){ CARD.style.display='none'; return; }   // 备用站没有后端
+  var body=document.getElementById('pBody'),tg=document.getElementById('pToggle'),
+      txt=document.getElementById('pText'),pd=document.getElementById('pDate'),
+      ps=document.getElementById('pShift'),prev=document.getElementById('pPrev'),
+      sb=document.getElementById('pSubmit'),msg=document.getElementById('pMsg'),sets=[];
+  function esc2(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function usr(){try{return JSON.parse(localStorage.getItem('rec.user')||'{}');}catch(e){return {};}}
+  function setMsg(t,bad){msg.innerHTML='<span style="color:'+(bad?'#c0392b':'#2c6e49')+'">'+esc2(t)+'</span>';}
+  function count(){
+    var n=sets.reduce(function(a,s){return a+(s.rows||[]).filter(function(r){return r.use&&r.desc;}).length;},0);
+    sb.style.display=n?'':'none'; sb.textContent='提交入台账（'+n+' 条）';
+  }
+  tg.onclick=function(){
+    var on=body.style.display==='none';
+    body.style.display=on?'':'none'; tg.textContent=on?'收起':'展开';
+    if(on&&!pd.value){ pd.value=new Date().toISOString().slice(0,10); }
+  };
+  function rowHtml(i,j,r){
+    var at='data-i="'+i+'" data-j="'+j+'"';
+    return '<div style="display:flex;gap:5px;align-items:center;border-top:1px dashed #e6edf2;padding:6px 0;font-size:12.5px">'
+      +'<input type="checkbox" class="pu" '+at+(r.use?' checked':'')+' style="width:17px;height:17px;margin:0;flex:0 0 auto">'
+      +'<input class="ps" '+at+' value="'+esc2(r.start||'')+'" placeholder="起" style="width:58px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px">'
+      +'<span style="color:#8a97a3">–</span>'
+      +'<input class="pe" '+at+' value="'+esc2(r.end||'')+'" placeholder="止" style="width:58px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px">'
+      +'<span style="color:#8a97a3">'+(r.mins==null?'':r.mins+'分')+'</span></div>'
+      +'<input class="pdsc" '+at+' value="'+esc2(r.desc||'')+'" style="width:100%;box-sizing:border-box;margin:4px 0 0;padding:4px 6px;border:1px solid #d7dde3;border-radius:6px;font-size:13px">'
+      +'<div style="font-size:11.5px;color:#8a97a3;margin:3px 0 0">'+esc2([r.proc,r.station,r.device].filter(Boolean).join(' · '))+'</div>'
+      +(r.warn?'<div style="font-size:11px;color:#a86a12;margin:2px 0 0">'+esc2(r.warn)+'</div>':'');
+  }
+  function renderPrev(warns){
+    var h='';
+    if(warns&&warns.length) h+='<div style="color:#a86a12;font-size:12px;margin:0 0 6px">'+warns.map(esc2).join('<br>')+'</div>';
+    sets.forEach(function(s,i){
+      h+='<div style="border:1px solid #dfe6ec;border-radius:9px;padding:9px;margin:8px 0;background:#fbfdff">'
+        +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">'
+        +'<input class="pprod" data-i="'+i+'" value="'+esc2(s.product||s.product_raw||'')+'" style="flex:1;min-width:0;padding:3px 6px;border:1px solid #d7dde3;border-radius:6px;font-size:13px;font-weight:600">'
+        +'<input class="pspd" data-i="'+i+'" value="'+esc2(s.speed||'')+'" placeholder="线速" style="width:50px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px">'
+        +'<input class="pqty" data-i="'+i+'" value="'+(s.qty==null?'':s.qty)+'" placeholder="件数" inputmode="numeric" style="width:64px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px"></div>'
+        +'<div style="font-size:11.5px;color:#6b7684">'+(s.start?('生产时间 '+esc2(s.start)+'–'+esc2(s.end)):'')
+        +((s.first||s.zone||s.spot)?('　首件'+esc2(s.first||'—')+' / 分区'+esc2(s.zone||'—')+' / 抽检'+esc2(s.spot||'—')):'')+'</div>';
+      (s.rows||[]).forEach(function(r,j){ h+=rowHtml(i,j,r); });
+      h+='</div>';
+    });
+    prev.innerHTML=h; count();
+  }
+  function onEdit(e){
+    var t=e.target,i=parseInt(t.dataset.i,10); if(isNaN(i)||!sets[i])return;
+    if(t.classList.contains('pprod')){ sets[i].product=t.value.trim(); return; }
+    if(t.classList.contains('pspd')){ sets[i].speed=t.value.trim(); return; }
+    if(t.classList.contains('pqty')){ sets[i].qty=parseInt(t.value,10)||null; return; }
+    var j=parseInt(t.dataset.j,10), r=(sets[i].rows||[])[j]; if(!r)return;
+    if(t.classList.contains('pu')){ r.use=t.checked; count(); return; }
+    if(t.classList.contains('ps')) r.start=t.value.trim();
+    else if(t.classList.contains('pe')) r.end=t.value.trim();
+    else if(t.classList.contains('pdsc')) r.desc=t.value;
+  }
+  prev.addEventListener('input',onEdit);
+  prev.addEventListener('change',onEdit);
+  document.getElementById('pParse').onclick=function(){
+    var raw=txt.value.trim();
+    if(!raw){ setMsg('先把记录粘进框里',1); return; }
+    setMsg('解析中…');
+    fetch('/rec/api/paste/parse',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:raw,date:pd.value,shift:ps.value,line:'1线'})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(j.error){ setMsg(j.error,1); return; }
+        sets=j.sets||[];
+        if(!sets.length){ setMsg('没认出产品段，检查格式（要有「产品名（线速N次）」）',1); return; }
+        if(j.date) pd.value=j.date;
+        if(j.shift) ps.value=j.shift;
+        renderPrev(j.warnings||[]);
+        setMsg('解析出 '+sets.length+' 个产品段／'+sets.reduce(function(a,s){return a+s.rows.length;},0)+' 条，核对后点提交');
+      })
+      .catch(function(e){ setMsg('解析失败：'+e,1); });
+  };
+  sb.onclick=function(){
+    var u=usr();
+    if(!u.token){ setMsg('先在「生产录入系统」登录一次工号，这边才能写入',1); return; }
+    var n=sets.reduce(function(a,s){return a+(s.rows||[]).filter(function(r){return r.use&&r.desc;}).length;},0);
+    if(!n){ setMsg('没有勾选的记录',1); return; }
+    if(!confirm('提交 '+n+' 条到 '+pd.value+' '+ps.value+'？后台会自动入台账并刷新网页。')) return;
+    setMsg('提交中…');
+    fetch('/rec/api/intake',{method:'POST',headers:{'Content-Type':'application/json','X-Token':u.token},
+      body:JSON.stringify({payload:{date:pd.value,shift:ps.value,line:'1线',sets:sets},raw_text:txt.value,
+                           date:pd.value,line:'1线',shift:ps.value,recorder_code:u.code||''})})
+      .then(function(r){return r.json();})
+      .then(function(j){
+        if(!j.ok){ setMsg('提交失败：'+(j.error||''),1); return; }
+        setMsg('已提交（单号 '+j.id+'），后台入账中，约 5–10 分钟网页出现这批。');
+        (function poll(id,k){
+          setTimeout(function(){
+            fetch('/rec/api/intake/'+id).then(function(r){return r.json();}).then(function(s){
+              var res={}; try{ res=JSON.parse(s.result||'{}'); }catch(e){}
+              if(s.status==='done'){
+                setMsg('✅ 已入台账：'+esc2(res.batch||'')+(res.problems?('，'+res.problems+' 条'):'')+(res.published?'，网页已刷新':'，网页待刷新'));
+                setTimeout(function(){ location.reload(); },3000);
+              }else if(s.status==='error'){
+                setMsg('❌ 入账失败：'+(res.error||'原因见后台，可让桃子处理'),1);
+              }else if(k<60){ setMsg('后台入账中…（单号 '+id+'）'); poll(id,k+1); }
+            }).catch(function(){ if(k<60) poll(id,k+1); });
+          },15000);
+        })(j.id,0);
+      })
+      .catch(function(e){ setMsg('提交失败：'+e,1); });
+  };
+})();
 </script>
 <footer><b>冯国庆 · H0362</b><br>冲压车间质量工作台账 · 页面内容随台账更新<br>口径：现场记录原话为准，跨批次对比一律折算「分/百件」<div style="margin-top:10px;font-size:12.5px">相关站点：<a href="https://tpm.stamping.yilufa.site/" target="_blank" rel="noopener" style="color:#1f6feb;text-decoration:none">TPM 设备标签库</a></div></footer>
 </div></body></html>
