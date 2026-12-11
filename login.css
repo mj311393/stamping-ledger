@@ -1,0 +1,121 @@
+/* 江宁基地冲压车间 · 登录门户
+   设计：深墨蓝车间夜色 + 金属拉丝 + 极细网格 + 冷光晕 + 暗角，玻璃登录卡 */
+:root{
+  --ink:#eaf2f9; --sub:#93a7ba; --line:rgba(255,255,255,.14);
+  --steel:#2c7f7a; --red:#b3253a; --deep:#070c12;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink); background:var(--deep);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;
+  overflow-x:hidden;
+}
+
+/* ---------- 背景层 ---------- */
+.photo{position:absolute; inset:0; background:#0b1620 url(bg.jpg) center/cover no-repeat;
+  opacity:.40; filter:saturate(.75) contrast(1.05); transform:scale(1.03)}
+.scene{position:fixed; inset:0; z-index:0; overflow:hidden;
+  background:
+    radial-gradient(120% 90% at 50% -10%, #17293c 0%, #0d1824 42%, #070c12 100%);}
+/* 金属拉丝：极细斜纹 */
+.brush{position:absolute; inset:-20%;
+  background:repeating-linear-gradient(104deg,
+    rgba(255,255,255,.035) 0 1px, rgba(255,255,255,0) 1px 5px,
+    rgba(255,255,255,.018) 5px 6px, rgba(255,255,255,0) 6px 13px);
+  mix-blend-mode:screen; opacity:.55; transform:rotate(.4deg)}
+/* 网格：车间地坪标线感 */
+.grid{position:absolute; inset:0; opacity:.13;
+  background-image:
+    linear-gradient(rgba(140,180,210,.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140,180,210,.28) 1px, transparent 1px);
+  background-size:56px 56px;
+  mask-image:radial-gradient(120% 100% at 50% 30%, #000 0%, rgba(0,0,0,.45) 55%, transparent 88%);
+  -webkit-mask-image:radial-gradient(120% 100% at 50% 30%, #000 0%, rgba(0,0,0,.45) 55%, transparent 88%)}
+/* 冷/暖光晕 */
+.glow{position:absolute; border-radius:50%; filter:blur(60px); pointer-events:none}
+.g1{width:70vw; height:70vw; max-width:780px; max-height:780px; left:-14vw; top:-16vw;
+  background:radial-gradient(circle, rgba(44,127,122,.30), transparent 66%);
+  animation:breathe 16s ease-in-out infinite}
+.g2{width:62vw; height:62vw; max-width:660px; max-height:660px; right:-16vw; bottom:-18vw;
+  background:radial-gradient(circle, rgba(179,37,58,.24), transparent 68%);
+  animation:breathe 21s ease-in-out infinite reverse}
+@keyframes breathe{0%,100%{opacity:.75; transform:scale(1)}50%{opacity:1; transform:scale(1.08)}}
+/* 暗角 */
+.vignette{position:absolute; inset:0;
+  background:radial-gradient(120% 100% at 50% 42%, transparent 40%, rgba(4,8,12,.72) 82%, rgba(3,6,9,.92) 100%)}
+
+/* ---------- 内容 ---------- */
+.stage{position:relative; z-index:2; min-height:100%; display:flex; flex-direction:column;
+  justify-content:center; gap:26px; width:min(430px, calc(100% - 40px));
+  margin:0 auto; padding:40px 0 26px}
+
+.brand{display:flex; align-items:center; gap:14px}
+.logo{width:54px; height:54px; border-radius:16px; flex:none;
+  display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(150deg,#233b52,#16293a 58%,#0f1c28);
+  border:1px solid rgba(150,190,220,.30);
+  box-shadow:0 12px 30px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.16);
+  position:relative}
+.logo span{font-size:24px; font-weight:800; letter-spacing:1px;
+  background:linear-gradient(180deg,#eaf6ff,#8fc6d8); -webkit-background-clip:text; background-clip:text; color:transparent}
+.logo::after{content:""; position:absolute; left:50%; bottom:-9px; width:26px; height:2px; transform:translateX(-50%);
+  background:linear-gradient(90deg, transparent, #6fb9c9, transparent); opacity:.85}
+
+.kicker{margin:0 0 7px; font-size:9px; letter-spacing:1.6px; color:#a3b8cb; font-weight:600; white-space:nowrap}
+.brand h1{margin:0; font-size:25px; line-height:1.28; letter-spacing:2.5px; font-weight:800;
+  background:linear-gradient(178deg,#ffffff 0%,#d8e6f2 62%,#9db4c8 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  text-shadow:0 2px 18px rgba(120,180,220,.18)}
+.sub{margin:8px 0 0; font-size:12px; letter-spacing:.6px; color:var(--sub)}
+
+.glass{
+  background:linear-gradient(180deg, rgba(24,38,52,.80), rgba(14,23,32,.74));
+  border:1px solid rgba(255,255,255,.17); border-radius:20px;
+  padding:24px 20px 18px;
+  backdrop-filter:blur(18px) saturate(1.18); -webkit-backdrop-filter:blur(18px) saturate(1.18);
+  box-shadow:0 26px 64px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.09)}
+.glass h2{margin:0 0 18px; font-size:12.5px; font-weight:700; letter-spacing:3.4px; color:#c3d4e3;
+  display:flex; align-items:center; gap:10px}
+.glass h2::after{content:""; flex:1; height:1px; background:linear-gradient(90deg, rgba(150,190,220,.32), transparent)}
+
+.field{display:block; margin-bottom:14px}
+.field span{display:block; font-size:11px; letter-spacing:1.6px; color:#8ba0b4; margin-bottom:7px}
+.field input{width:100%; height:48px; padding:0 14px; font-size:16px; color:#f2f8fd;
+  background:rgba(255,255,255,.075); border:1px solid rgba(255,255,255,.19); border-radius:12px;
+  outline:none; transition:border-color .2s, background .2s, box-shadow .2s; -webkit-appearance:none}
+.field input::placeholder{color:#9db0c3}
+.field input:focus{border-color:rgba(122,190,215,.62); background:rgba(255,255,255,.10);
+  box-shadow:0 0 0 3px rgba(44,127,122,.16)}
+
+.btn{width:100%; height:50px; margin-top:8px; border:none; border-radius:12px; cursor:pointer;
+  font-size:16px; font-weight:700; letter-spacing:5px; color:#fff; position:relative; overflow:hidden;
+  background:linear-gradient(150deg,#2f8d86,#1f646f 58%,#164a55);
+  box-shadow:0 16px 34px rgba(24,90,96,.42), inset 0 1px 0 rgba(255,255,255,.24);
+  transition:transform .12s, opacity .2s, box-shadow .2s}
+.btn::after{content:""; position:absolute; inset:0;
+  background:linear-gradient(105deg, transparent 35%, rgba(255,255,255,.22) 50%, transparent 65%);
+  transform:translateX(-120%); transition:transform .7s}
+.btn:active{transform:translateY(1px)}
+.btn:hover::after{transform:translateX(120%)}
+.btn[disabled]{opacity:.62}
+
+.msg{margin:12px 0 0; font-size:13px; min-height:18px; color:#a9bccd; letter-spacing:.4px}
+.msg.bad{color:#ff9aa8}
+.msg.ok{color:#7fd6c9}
+.tip{margin:15px 0 0; padding-top:13px; border-top:1px solid rgba(255,255,255,.11);
+  font-size:11.5px; line-height:1.95; color:#95a9bc}
+.tip b{color:#cfdceb}
+.foot{margin-top:auto; text-align:center; font-size:11px; color:#7d93a8; letter-spacing:.8px}
+
+/* 桌面：左品牌右登录卡 */
+@media (min-width:760px){
+  .stage{width:min(960px, calc(100% - 64px)); display:grid;
+    grid-template-columns:1fr 396px; align-items:center; gap:56px}
+  .brand{flex-direction:column; align-items:flex-start; gap:22px}
+  .brand h1{font-size:38px; letter-spacing:4px}
+  .logo{width:66px; height:66px; font-size:29px; border-radius:19px}
+  .kicker{font-size:11px; letter-spacing:3.6px}
+  .sub{font-size:13px}
+  .foot{grid-column:1/-1; text-align:left}
+}

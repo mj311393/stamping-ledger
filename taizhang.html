@@ -7,9 +7,11 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta name="description" content="按批次逐条列出产品与问题原文、处置措施、当前状态与耗时。">
 <title>生产台账 · 冲压车间质量工作台账（备用站）</title>
-<link rel="stylesheet" href="assets/style.css?v=7b388f82">
+<link rel="stylesheet" href="assets/style.css?v=ddb96259">
+<style id="ghzHide">html{opacity:0}</style><script>(function(){try{if(localStorage.getItem("ghz_ok")==="1"){var e=document.getElementById("ghzHide");if(e)e.remove();}}catch(e){}})();</script>
 </head><body>
 <header class="top"><div class="wrap">
+<button class="acctBtn" id="acctBtn" type="button" style="display:none" title="账号">·</button>
 <p class="kicker">Stamping Workshop · Quality Log</p>
 <h1>冲压车间质量工作台账（备用站）</h1>
 <p class="lede">按批次逐条列出产品与问题原文、处置措施、当前状态与耗时。</p>
@@ -38,14 +40,22 @@
     <select id="st"><option value="all">全部状态</option><option value="open">仅看未闭环</option><option value="done">仅看已闭环</option></select>
     <select id="bt"><option value="all">全部批次</option></select>
   </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px">
+    <button class="foldbtn tmb on" data-t="">全部班组</button>
+    <button class="foldbtn tmb" data-t="A">A班</button>
+    <button class="foldbtn tmb" data-t="B">B班</button>
+    <button class="foldbtn" id="sortBtn">排序：日期↓</button>
+  </div>
   <p class="count" id="cnt"></p>
 </section>
 <div id="list"></div>
 
-<script src="assets/data.js?v=bcdf88d4"></script>
+<script src="assets/data.js?v=17f8fb1b"></script>
 <script>
 const q=document.getElementById('q'),st=document.getElementById('st'),bt=document.getElementById('bt'),list=document.getElementById('list'),cnt=document.getElementById('cnt'),foldAll=document.getElementById('foldAll');
 let foldMode=null;   // 'all' 全展开 / 'none' 全收起 / null 默认（批次收起）
+let teamSel='';      // '' 全部 / 'A' / 'B'
+let sortMode='date_desc';   // date_desc / date_asc / shift
 function syncFoldBtn(){
   if(!foldAll)return;
   const ds=list.querySelectorAll('details.batch,details.prod');
@@ -67,7 +77,7 @@ LEDGER.batches.forEach(b=>b.products.forEach(p=>(p.ids||[]).forEach(v=>{
   ID_NAMES[v]=ID_NAMES[v]||[];
   if(ID_NAMES[v].indexOf(p.name)<0)ID_NAMES[v].push(p.name);
 })));
-LEDGER.batches.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.date+(b.wd?'（'+b.wd+'）':'')+' '+b.shift;bt.appendChild(o);});
+LEDGER.batches.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.date+(b.wd?'（'+b.wd+'）':'')+' '+b.shift+(b.team?'（'+b.team+'）':'');bt.appendChild(o);});
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function evidThumbs(ev){
   if(!ev)return '';
@@ -130,7 +140,15 @@ function render(){
     }));
   }
   let shown=0,probs=0,opens=0,html='';
-  LEDGER.batches.forEach((b,i)=>{
+  let ordered=LEDGER.batches.map(function(b,i){return {b:b,i:i};});
+  if(sortMode==='date_asc') ordered.reverse();
+  else if(sortMode==='shift') ordered.sort(function(x,y){
+    var sx=x.b.shift==='白班'?0:1, sy=y.b.shift==='白班'?0:1;
+    return sx!==sy ? sx-sy : (x.b.date<y.b.date?1:-1);
+  });
+  ordered.forEach(function(_o){
+    const b=_o.b, i=_o.i;
+    if(teamSel && (b.team||'')!==teamSel) return;
     if(bv!=='all'&&String(i)!==bv)return;
     let inner='',bcount=0,bopen=0,pnames=[];
     b.products.forEach(p=>{
@@ -160,8 +178,8 @@ function render(){
       if(!pc&&kw)return;
       bcount+=pc;bopen+=po;pnames.push(p.name);
       const spmTxt=(p.spm_th&&p.spm_ac)?('SPM '+p.spm_th.toFixed(1)+' / ASPM '+p.spm_ac.toFixed(2)+'（达成 '+Math.round(p.spm_ac/p.spm_th*100)+'%）'):'';
-      const ln1=[p.speed?'线速 '+p.speed:'',p.time?'生产 '+p.time:'',p.qty?p.qty+' 件':''].filter(Boolean).join('　·　');
-      const ln3=[('首末件 '+(p.first||'—')),('分区 '+(p.zone||'—')),('抽检 '+(p.spot||'—'))].filter(Boolean).join('　·　');
+      const ln1=[p.team?'班组 '+p.team:'',p.speed?'线速 '+p.speed:'',p.time?'生产 '+p.time:'',p.qty?p.qty+' 件':''].filter(Boolean).join('　·　');
+      const ln3=[('首末件 '+(p.first||'—')),('分区 '+(p.zone||'—')),('抽检 '+(p.spot||'—'))].filter(Boolean).join('　·　')+(p.recorder?('　·　录入 '+p.recorder):'');
       const facts=[ln1,spmTxt,ln3].filter(Boolean).map(function(x){return '<span class="fline">'+esc(x)+'</span>'}).join('');
       const idbadge=pids.length?('<span class="idb'+(pids.length>1?' multi':'')+'">'+pids.map(v=>'ID '+v).join(' / ')+'</span>'):'';
       inner+='<details class="prod"'+(foldMode==='all'?' open':'')+'><summary class="phead"><div class="pname">'+esc(p.name)+idbadge+'</div>'+
@@ -170,7 +188,7 @@ function render(){
     });
     if(!inner)return;
     shown++;probs+=bcount;opens+=bopen;
-    html+='<details class="batch"'+(foldMode==='none' ? '' : (foldMode==='all' ? ' open' : (bv!=='all'?' open':'')))+'><summary><span class="d">'+esc(b.date)+(b.wd?'（'+esc(b.wd)+'）':'')+' · '+esc(b.shift)+'</span>'+
+    html+='<details class="batch"'+(foldMode==='none' ? '' : (foldMode==='all' ? ' open' : (bv!=='all'?' open':'')))+'><summary><span class="d">'+esc(b.date)+(b.wd?'（'+esc(b.wd)+'）':'')+' · '+esc(b.shift)+(b.team?'（'+esc(b.team)+'）':'')+'</span>'+
           '<span class="ln">'+esc(pnames.join('、'))+'</span>'+
           '<span class="tag '+(bopen?'open':'done')+'">'+bcount+' 条 / 挂 '+bopen+'</span></summary>'+inner+'</details>';
   });
@@ -181,6 +199,22 @@ function render(){
   syncFoldBtn();
 }
 [q,st,bt].forEach(el=>el.addEventListener('input',function(){foldMode=null;render();}));
+document.querySelectorAll('.tmb').forEach(function(btn){
+  btn.onclick=function(){
+    teamSel=btn.dataset.t||'';
+    document.querySelectorAll('.tmb').forEach(function(x){x.classList.toggle('on', x===btn);});
+    render();
+  };
+});
+(function(){
+  var sb=document.getElementById('sortBtn');
+  if(!sb)return;
+  sb.onclick=function(){
+    sortMode = sortMode==='date_desc' ? 'date_asc' : (sortMode==='date_asc' ? 'shift' : 'date_desc');
+    sb.textContent='排序：'+(sortMode==='date_desc'?'日期↓':sortMode==='date_asc'?'日期↑':'按班次');
+    render();
+  };
+})();
 render();
 
 // ===== 粘贴录入（整段记录 → intake 队列 → 后台自动入台账）=====
@@ -204,6 +238,16 @@ render();
     body.style.display=on?'':'none'; tg.textContent=on?'收起':'展开';
     if(on&&!pd.value){ pd.value=new Date().toISOString().slice(0,10); }
   };
+  function tagHtml(tp){
+    if(!tp) return '';
+    var c = /垃圾|表面/.test(tp) ? '#2c7f7a'
+          : /卡废|切不断/.test(tp) ? '#b3253a'
+          : /模具|拉毛|压印|暗伤|起皱|瘪塘/.test(tp) ? '#c98a3f'
+          : /感应器|闪断|设备|故障/.test(tp) ? '#3f6c9e'
+          : /换型|现场作业/.test(tp) ? '#7a869a' : '#6b7684';
+    return '<span style="display:inline-block;font-size:11px;line-height:1.5;color:#fff;background:'+c
+         + ';border-radius:4px;padding:0 6px">'+esc2(tp)+'</span>';
+  }
   function rowHtml(i,j,r){
     var at='data-i="'+i+'" data-j="'+j+'"';
     // 台账口径（fgq 2026-12-11）：问题只记总耗时（或留空＝未量化），不记每条的时间段
@@ -214,19 +258,22 @@ render();
       +'<input class="pdsc" '+at+' value="'+esc2(r.desc||'')+'" style="flex:1;min-width:0;padding:4px 6px;border:1px solid #d7dde3;border-radius:6px;font-size:13px">'
       +'<input class="pmn" '+at+' value="'+(r.mins==null?'':r.mins)+'" placeholder="分" inputmode="numeric" title="耗时（分钟），空着＝未量化" style="width:54px;padding:4px 2px;border:1px solid #d7dde3;border-radius:6px;font-size:12.5px;text-align:center">'
       +'</div>'
-      +'<div style="font-size:11.5px;color:#8a97a3;margin:3px 0 0 23px">'+esc2([r.proc,r.station,r.device].filter(Boolean).join(' · '))
-      +(r.mins==null?'　未量化':'')+'</div>'
+      +'<div style="margin:3px 0 0 23px">'+tagHtml(r.type)
+      +'<span style="font-size:11.5px;color:#8a97a3;margin-left:5px">'+esc2([r.proc, r.station, r.device].filter(Boolean).join(' · '))+(r.mins==null?'　未量化':'')+'</span></div>'
       +(w?'<div style="font-size:11px;color:#a86a12;margin:2px 0 0 23px">'+esc2(w)+'</div>':'');
   }
   function renderPrev(warns){
     var h='';
-    if(warns&&warns.length) h+='<div style="color:#a86a12;font-size:12px;margin:0 0 6px">'+warns.map(esc2).join('<br>')+'</div>';
+    warns=(warns||[]).filter(function(w){return w.indexOf('没对上系统里的件名')<0;});
+    if(warns.length) h+='<div style="color:#a86a12;font-size:12px;margin:0 0 6px">'+warns.map(esc2).join('<br>')+'</div>';
     sets.forEach(function(s,i){
       h+='<div style="border:1px solid #dfe6ec;border-radius:9px;padding:9px;margin:8px 0;background:#fbfdff">'
         +'<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">'
         +'<input class="pprod" data-i="'+i+'" value="'+esc2(s.product||s.product_raw||'')+'" style="flex:1;min-width:0;padding:3px 6px;border:1px solid #d7dde3;border-radius:6px;font-size:13px;font-weight:600">'
-        +'<input class="pspd" data-i="'+i+'" value="'+esc2(s.speed||'')+'" placeholder="线速" style="width:50px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px">'
-        +'<input class="pqty" data-i="'+i+'" value="'+(s.qty==null?'':s.qty)+'" placeholder="件数" inputmode="numeric" style="width:64px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12px"></div>'
+        +'<span style="font-size:11.5px;color:#6b7684;flex:0 0 auto">线速</span>'
+        +'<input class="pspd" data-i="'+i+'" value="'+esc2(s.speed||'')+'" style="width:42px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12.5px;text-align:center">'
+        +'<span style="font-size:11.5px;color:#6b7684;flex:0 0 auto">件数</span>'
+        +'<input class="pqty" data-i="'+i+'" value="'+(s.qty==null?'':s.qty)+'" inputmode="numeric" style="width:58px;padding:3px 4px;border:1px solid #d7dde3;border-radius:6px;font-size:12.5px;text-align:center"></div>'
         +'<div style="font-size:11.5px;color:#6b7684">'+(s.start?('生产 '+esc2(s.start)+'–'+esc2(s.end)+'（核算 SPM 用）'):'')
         +((s.first||s.zone||s.spot)?('　首件'+esc2(s.first||'—')+' / 分区'+esc2(s.zone||'—')+' / 抽检'+esc2(s.spot||'—')):'')+'</div>';
       (s.rows||[]).forEach(function(r,j){ h+=rowHtml(i,j,r); });
@@ -260,7 +307,8 @@ render();
         if(j.date) pd.value=j.date;
         if(j.shift) ps.value=j.shift;
         renderPrev(j.warnings||[]);
-        setMsg('解析出 '+sets.length+' 个产品段／'+sets.reduce(function(a,s){return a+s.rows.length;},0)+' 条，核对后点提交');
+        setMsg('解析出 '+sets.length+' 个产品段／'+sets.reduce(function(a,s){return a+s.rows.length;},0)+' 条'
+          +(j.shift_src==='text'?'':'，班次按上面选的（'+ps.value+'），按当班实际改')+'；核对后点提交');
       })
       .catch(function(e){ setMsg('解析失败，稍后再试或刷新页面',1); });
   };
@@ -270,7 +318,9 @@ render();
     var n=sets.reduce(function(a,s){return a+(s.rows||[]).filter(function(r){return r.use&&r.desc;}).length;},0);
     if(!n){ setMsg('没有勾选的记录',1); return; }
     if(!confirm('提交 '+n+' 条到 '+pd.value+' '+ps.value+'？后台会自动入台账并刷新网页。')) return;
-    // 台账只收：产品/线速/件数/生产时间段（核算 SPM）+ 每条问题描述与总耗时；不传逐条时间
+    // 台账只收：產品/线速/件数/生产时间段（核算 SPM）+ 每条问题描述与总耗时；不传逐条时间
+    var teamPick=$('#pTeam')?$('#pTeam').value.replace('班',''):'';
+    sets.forEach(function(s){ if(!s.team) s.team=teamPick; });
     var clean=sets.map(function(s){
       return {product:s.product,product_raw:s.product_raw,speed:s.speed,qty:s.qty,
               start:s.start,end:s.end,first:s.first,zone:s.zone,spot:s.spot,
@@ -305,4 +355,6 @@ render();
 })();
 </script>
 <footer><b>冯国庆 · H0362</b><br>冲压车间质量工作台账 · 页面内容随台账更新<br>口径：现场记录原话为准，跨批次对比一律折算「分/百件」<div style="margin-top:10px;font-size:12.5px">相关站点：<a href="https://tpm.stamping.yilufa.site/" target="_blank" rel="noopener" style="color:#1f6feb;text-decoration:none">TPM 设备标签库</a></div></footer>
-</div></body></html>
+FOOT = FOOT + '<script src="account.js?v=1" defer></script>'
+</div><script src="gate-gh.js?v=1"></script>
+</body></html>
