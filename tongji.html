@@ -42,6 +42,25 @@
   #aspmCalc .calc-f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#6b7684;min-width:0}
   #aspmCalc .calc-f.qty{grid-column:1/-1}
   #aspmCalc .calc-f input{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid #d7dde5;border-radius:10px;background:#fff;color:#16202b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
+
+  #aspmCalc .tin{position:relative;display:block}
+  #aspmCalc .tin input{padding-right:42px}
+  #aspmCalc .tbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#6b7684;padding:0}
+  #aspmCalc .tbtn svg{width:21px;height:21px;display:block}
+  #aspmCalc .wheel-mask{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(10,17,25,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center}
+  #aspmCalc .wheel-mask[hidden]{display:none}
+  #aspmCalc .wheel-sheet{background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.18);box-sizing:border-box}
+  #aspmCalc .wheel-head{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+  #aspmCalc .wheel-head button{font:inherit;background:none;border:0;color:#6b7684;padding:8px 10px;cursor:pointer}
+  #aspmCalc .wheel-head button.ok{color:#b3253a;font-weight:700}
+  #aspmCalc .wheel-cols{position:relative;display:flex;justify-content:center;gap:6px;height:200px}
+  #aspmCalc .wheel-col{height:200px;width:88px;overflow-y:auto;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:80px 0;box-sizing:border-box;text-align:center;scrollbar-width:none}
+  #aspmCalc .wheel-col::-webkit-scrollbar{display:none}
+  #aspmCalc .wheel-col div{height:40px;line-height:40px;font-size:20px;color:#8b96a3;scroll-snap-align:center;font-variant-numeric:tabular-nums}
+  #aspmCalc .wheel-col div.on{color:#16202b;font-weight:700}
+  #aspmCalc .wheel-bar{position:absolute;left:50%;transform:translateX(-50%);top:80px;height:40px;width:186px;border-top:1px solid #dfe5ec;border-bottom:1px solid #dfe5ec;pointer-events:none}
+  #aspmCalc .wheel-lbl{display:flex;justify-content:center;gap:6px;margin-top:6px;font-size:12.5px;color:#9aa5b1}
+  #aspmCalc .wheel-lbl span{width:88px;text-align:center}
   #aspmCalc .calc-btns{display:flex;gap:10px;margin-top:12px}
   #aspmCalc .calc-btns button{flex:1 1 0;min-width:0;font:inherit;font-size:14px;height:42px;padding:0 8px;border-radius:999px;border:1px solid #d7dde5;background:#fff;color:#16202b;cursor:pointer;white-space:nowrap}
   #aspmCalc .calc-btns button.on{background:#16202b;color:#fff;border-color:#16202b}
@@ -54,8 +73,8 @@
   @media (min-width:600px){#aspmCalc .calc-row{grid-template-columns:1fr 1fr 1fr}#aspmCalc .calc-f.qty{grid-column:auto}}
   </style>
   <div class="calc-row">
-    <label class="calc-f">起始时间<input type="text" id="cStart" value="08:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:00"></label>
-    <label class="calc-f">结束时间<input type="text" id="cEnd" value="11:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="11:00"></label>
+    <label class="calc-f">起始时间<span class="tin"><input type="text" id="cStart" value="08:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:00"><button type="button" class="tbtn" data-id="cStart" aria-label="滚轮选择起始时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button></span></label>
+    <label class="calc-f">结束时间<span class="tin"><input type="text" id="cEnd" value="11:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="11:00"><button type="button" class="tbtn" data-id="cEnd" aria-label="滚轮选择结束时间"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button></span></label>
     <label class="calc-f qty">生产数（件）<input type="number" id="cQty" inputmode="numeric" min="1" step="1" value="700"></label>
   </div>
   <div class="calc-btns">
@@ -63,6 +82,21 @@
     <button type="button" id="cCalc" class="primary">计算 ASPM</button>
   </div>
   <div class="calc-out" id="cOut">填好三项后点「计算 ASPM」。</div>
+  <div class="wheel-mask" id="wMask" hidden>
+    <div class="wheel-sheet" role="dialog" aria-label="选择时间">
+      <div class="wheel-head">
+        <button type="button" id="wCancel">取消</button>
+        <b id="wTitle">起始时间</b>
+        <button type="button" id="wOk" class="ok">确定</button>
+      </div>
+      <div class="wheel-lbl"><span>时</span><span>分</span></div>
+      <div class="wheel-cols">
+        <div class="wheel-col" id="wHour"></div>
+        <div class="wheel-col" id="wMin"></div>
+        <div class="wheel-bar"></div>
+      </div>
+    </div>
+  </div>
   <script>
   (function(){
     var s=document.getElementById('cStart'), e=document.getElementById('cEnd'), q=document.getElementById('cQty'),
@@ -109,6 +143,51 @@
       });
     });
     q.addEventListener('input',calc); q.addEventListener('change',calc);
+
+    // 滚轮选择时间（点输入框右侧时钟图标，上下滑动选时/分）
+    var mask=document.getElementById('wMask'), wTitle=document.getElementById('wTitle'), wH=document.getElementById('wHour'), wM=document.getElementById('wMin'),
+        wOk=document.getElementById('wOk'), wCancel=document.getElementById('wCancel'), curT=null;
+    function pad2(n){return (n<10?'0':'')+n;}
+    for(var i=0;i<24;i++){var dh=document.createElement('div'); dh.textContent=pad2(i); wH.appendChild(dh);}
+    for(var j=0;j<60;j++){var dm=document.createElement('div'); dm.textContent=pad2(j); wM.appendChild(dm);}
+    function markWheel(col){
+      var idx=Math.round(col.scrollTop/40);
+      if(idx<0) idx=0;
+      if(idx>col.children.length-1) idx=col.children.length-1;
+      for(var k=0;k<col.children.length;k++) col.children[k].className=(k===idx?'on':'');
+    }
+    wH.addEventListener('scroll',function(){markWheel(wH);});
+    wM.addEventListener('scroll',function(){markWheel(wM);});
+    function openWheel(id){
+      curT=document.getElementById(id);
+      var v=parseT(curT.value); if(v===null) v=480;
+      wTitle.textContent=(id==='cStart'?'起始时间':'结束时间');
+      mask.hidden=false;
+      document.documentElement.style.overflow='hidden';
+      setTimeout(function(){
+        wH.scrollTop=Math.floor(v/60)*40;
+        wM.scrollTop=(v%60)*40;
+        markWheel(wH); markWheel(wM);
+      },20);
+    }
+    function closeWheel(){mask.hidden=true; document.documentElement.style.overflow='';}
+    var tbtns=document.querySelectorAll('#aspmCalc .tbtn');
+    for(var t=0;t<tbtns.length;t++){
+      tbtns[t].addEventListener('click',function(ev){
+        ev.preventDefault(); ev.stopPropagation();
+        openWheel(this.getAttribute('data-id'));
+      });
+    }
+    wOk.addEventListener('click',function(){
+      if(curT){
+        var h=Math.round(wH.scrollTop/40), mi=Math.round(wM.scrollTop/40);
+        if(h<0)h=0; if(h>23)h=23; if(mi<0)mi=0; if(mi>59)mi=59;
+        curT.value=pad2(h)+':'+pad2(mi);
+      }
+      closeWheel(); calc();
+    });
+    wCancel.addEventListener('click',closeWheel);
+    mask.addEventListener('click',function(ev){if(ev.target===mask) closeWheel();});
   })();
   </script>
 </section>
