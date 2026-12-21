@@ -36,28 +36,33 @@
 
 <section class="card" id="aspmCalc">
   <h2><span class="n">10</span>ASPM 计算器</h2>
-  <p class="sub">ASPM = 生产数 ÷ 实际生产分钟（结束早于起始按跨零点算）。</p>
+  <p class="sub">生产数 ÷ 实际生产分钟（跨零点自动算）。</p>
   <style>
-  .calc-row{display:flex;flex-wrap:wrap;gap:10px}
-  .calc-f{flex:1 1 110px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#6b7684}
-  .calc-f input{font:inherit;font-size:16px;padding:8px 10px;border:1px solid #e3e8ef;border-radius:10px;background:#fff;color:#16202b;width:100%;box-sizing:border-box}
-  .calc-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-  .calc-btns button{font:inherit;font-size:14px;padding:9px 14px;border-radius:999px;border:1px solid #e3e8ef;background:#fff;color:#16202b;cursor:pointer}
-  .calc-btns button.on{background:#16202b;color:#fff;border-color:#16202b}
-  .calc-btns button.primary{background:#b3253a;color:#fff;border-color:#b3253a}
-  .calc-out{margin-top:12px;background:#f6f8fb;border:1px solid #e3e8ef;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.9;color:#16202b}
-  .calc-out .big{font-size:20px;font-weight:700;color:#b3253a}
+  #aspmCalc .calc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #aspmCalc .calc-f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#6b7684;min-width:0}
+  #aspmCalc .calc-f.qty{grid-column:1/-1}
+  #aspmCalc .calc-f input{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid #d7dde5;border-radius:10px;background:#fff;color:#16202b;width:100%;box-sizing:border-box}
+  #aspmCalc .calc-btns{display:flex;gap:10px;margin-top:12px}
+  #aspmCalc .calc-btns button{flex:1 1 0;min-width:0;font:inherit;font-size:14px;height:42px;padding:0 8px;border-radius:999px;border:1px solid #d7dde5;background:#fff;color:#16202b;cursor:pointer;white-space:nowrap}
+  #aspmCalc .calc-btns button.on{background:#16202b;color:#fff;border-color:#16202b}
+  #aspmCalc .calc-btns button.primary{background:#b3253a;color:#fff;border-color:#b3253a}
+  #aspmCalc .calc-out{margin-top:12px;background:#f6f8fb;border:1px solid #e3e8ef;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.8;color:#16202b}
+  #aspmCalc .calc-out .r1{color:#3a4654}
+  #aspmCalc .calc-out .aspm-line{margin-top:2px;white-space:nowrap}
+  #aspmCalc .calc-out .big{font-size:22px;font-weight:700;color:#b3253a}
+  #aspmCalc .calc-out .note{color:#6b7684;font-size:12.5px}
+  @media (min-width:600px){#aspmCalc .calc-row{grid-template-columns:1fr 1fr 1fr}#aspmCalc .calc-f.qty{grid-column:auto}}
   </style>
   <div class="calc-row">
     <label class="calc-f">起始时间<input type="time" id="cStart" value="08:00"></label>
     <label class="calc-f">结束时间<input type="time" id="cEnd" value="11:00"></label>
-    <label class="calc-f">生产数（件）<input type="number" id="cQty" inputmode="numeric" min="1" step="1" value="700"></label>
+    <label class="calc-f qty">生产数（件）<input type="number" id="cQty" inputmode="numeric" min="1" step="1" value="700"></label>
   </div>
   <div class="calc-btns">
     <button type="button" id="cEat" aria-pressed="false">含吃饭时间：否</button>
     <button type="button" id="cCalc" class="primary">计算 ASPM</button>
   </div>
-  <div class="calc-out" id="cOut">输入起始时间、结束时间和生产数，再点「计算 ASPM」。</div>
+  <div class="calc-out" id="cOut">填好三项后点「计算 ASPM」。</div>
   <script>
   (function(){
     var s=document.getElementById('cStart'), e=document.getElementById('cEnd'), q=document.getElementById('cQty'),
@@ -73,15 +78,17 @@
       var n=parseFloat(q.value);
       if(!(mins>0)){out.innerHTML='扣除吃饭 30 分钟后时间不足，请检查起止时间。';return;}
       if(!(n>0)){out.innerHTML='请填入大于 0 的生产数。';return;}
-      var t1='总时间：'+fmt(raw);
-      if(hasEat) t1+='（含吃饭，已扣 30 分钟 → 实际 '+fmt(mins)+'）'; else t1+='（未扣吃饭）';
-      out.innerHTML=t1+'<br>ASPM ＝ '+n+' 件 ÷ '+mins+' 分钟 ＝ <span class="big">'+(n/mins).toFixed(2)+'</span> 次/分';
+      var t1='总时间 '+fmt(raw)+(hasEat?'':'（未扣吃饭）');
+      var t2=hasEat?('已扣吃饭 30 分钟 · 实际 '+fmt(mins)):'';
+      out.innerHTML='<div class="r1">'+t1+'</div>'+(t2?'<div class="note">'+t2+'</div>':'')
+        +'<div class="aspm-line">ASPM ＝ <span class="big">'+(n/mins).toFixed(2)+'</span> 次/分</div>'
+        +'<div class="note">'+n+' 件 ÷ '+mins+' 分钟</div>';
     }
     eat.addEventListener('click',function(){
       hasEat=!hasEat;
       eat.classList.toggle('on',hasEat);
       eat.setAttribute('aria-pressed',hasEat?'true':'false');
-      eat.textContent='含吃饭时间：'+(hasEat?'是（已扣 30 分钟）':'否');
+      eat.textContent='含吃饭时间：'+(hasEat?'是':'否');
       calc();
     });
     btn.addEventListener('click',calc);
