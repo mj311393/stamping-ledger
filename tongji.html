@@ -102,6 +102,28 @@
     var s=document.getElementById('cStart'), e=document.getElementById('cEnd'), q=document.getElementById('cQty'),
         eat=document.getElementById('cEat'), out=document.getElementById('cOut'), btn=document.getElementById('cCalc');
     var hasEat=false;
+    var STORE='aspmCalc_v1:', acct='';
+    function saveState(){
+      try{ localStorage.setItem(STORE+(acct||'anon'), JSON.stringify({s:s.value,e:e.value,q:q.value,eat:hasEat})); }catch(err){}
+    }
+    function setEat(on){
+      hasEat=!!on;
+      eat.classList.toggle('on',hasEat);
+      eat.setAttribute('aria-pressed',hasEat?'true':'false');
+      eat.textContent='含吃饭时间：'+(hasEat?'是':'否');
+    }
+    function loadState(){
+      try{
+        var raw=localStorage.getItem(STORE+(acct||'anon'));
+        if(!raw) return false;
+        var st=JSON.parse(raw)||{};
+        if(typeof st.s==='string'&&st.s) s.value=st.s;
+        if(typeof st.e==='string'&&st.e) e.value=st.e;
+        if(typeof st.q==='string'&&st.q) q.value=st.q;
+        if(st.eat) setEat(true);
+        return true;
+      }catch(err){return false;}
+    }
     function fmt(m){var h=Math.floor(m/60), r=m%60; return (h?h+' 小时 ':'')+r+' 分钟';}
     function parseT(v){
       var t=(v||'').replace(/：/g,':').replace(/\D/g,'');
@@ -114,6 +136,7 @@
       return h*60+mi;
     }
     function calc(){
+      saveState();
       var s1=parseT(s.value), e1=parseT(e.value);
       if(s1===null||e1===null){out.innerHTML='请填起止时间，如 08:00 和 11:00。';return;}
       if(e1<=s1) e1+=1440;
@@ -128,10 +151,7 @@
         +'<div class="note">'+n+' 件 ÷ '+mins+' 分钟</div>';
     }
     eat.addEventListener('click',function(){
-      hasEat=!hasEat;
-      eat.classList.toggle('on',hasEat);
-      eat.setAttribute('aria-pressed',hasEat?'true':'false');
-      eat.textContent='含吃饭时间：'+(hasEat?'是':'否');
+      setEat(!hasEat);
       calc();
     });
     btn.addEventListener('click',calc);
@@ -188,6 +208,13 @@
     });
     wCancel.addEventListener('click',closeWheel);
     mask.addEventListener('click',function(ev){if(ev.target===mask) closeWheel();});
+
+    // 按登录账号记住上一次输入：切换页面回来仍是上次的值
+    fetch('/rec/api/gate/me',{headers:{'Accept':'application/json'}})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){if(j&&j.code) acct=String(j.code);})
+      .catch(function(){})
+      .then(function(){if(loadState()) calc();});
   })();
   </script>
 </section>
