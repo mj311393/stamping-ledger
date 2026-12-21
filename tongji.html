@@ -38,10 +38,10 @@
   <h2><span class="n">10</span>ASPM 计算器</h2>
   <p class="sub">生产数 ÷ 实际生产分钟（跨零点自动算）。</p>
   <style>
-  #aspmCalc .calc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #aspmCalc .calc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   #aspmCalc .calc-f{display:flex;flex-direction:column;gap:5px;font-size:13px;color:#6b7684;min-width:0}
   #aspmCalc .calc-f.qty{grid-column:1/-1}
-  #aspmCalc .calc-f input{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid #d7dde5;border-radius:10px;background:#fff;color:#16202b;width:100%;box-sizing:border-box}
+  #aspmCalc .calc-f input{font:inherit;font-size:16px;height:44px;padding:0 12px;border:1px solid #d7dde5;border-radius:10px;background:#fff;color:#16202b;width:100%;max-width:100%;min-width:0;box-sizing:border-box;-webkit-appearance:none;appearance:none}
   #aspmCalc .calc-btns{display:flex;gap:10px;margin-top:12px}
   #aspmCalc .calc-btns button{flex:1 1 0;min-width:0;font:inherit;font-size:14px;height:42px;padding:0 8px;border-radius:999px;border:1px solid #d7dde5;background:#fff;color:#16202b;cursor:pointer;white-space:nowrap}
   #aspmCalc .calc-btns button.on{background:#16202b;color:#fff;border-color:#16202b}
@@ -54,8 +54,8 @@
   @media (min-width:600px){#aspmCalc .calc-row{grid-template-columns:1fr 1fr 1fr}#aspmCalc .calc-f.qty{grid-column:auto}}
   </style>
   <div class="calc-row">
-    <label class="calc-f">起始时间<input type="time" id="cStart" value="08:00"></label>
-    <label class="calc-f">结束时间<input type="time" id="cEnd" value="11:00"></label>
+    <label class="calc-f">起始时间<input type="text" id="cStart" value="08:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="08:00"></label>
+    <label class="calc-f">结束时间<input type="text" id="cEnd" value="11:00" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="11:00"></label>
     <label class="calc-f qty">生产数（件）<input type="number" id="cQty" inputmode="numeric" min="1" step="1" value="700"></label>
   </div>
   <div class="calc-btns">
@@ -69,10 +69,19 @@
         eat=document.getElementById('cEat'), out=document.getElementById('cOut'), btn=document.getElementById('cCalc');
     var hasEat=false;
     function fmt(m){var h=Math.floor(m/60), r=m%60; return (h?h+' 小时 ':'')+r+' 分钟';}
+    function parseT(v){
+      var t=(v||'').replace(/：/g,':').replace(/\D/g,'');
+      if(!t||t.length>4) return null;
+      var h, mi;
+      if(t.length<=2){h=+t; mi=0;}
+      else if(t.length===3){h=+t.slice(0,1); mi=+t.slice(1);}
+      else {h=+t.slice(0,2); mi=+t.slice(2);}
+      if(h>23||mi>59) return null;
+      return h*60+mi;
+    }
     function calc(){
-      var a=(s.value||'').split(':'), b=(e.value||'').split(':');
-      if(a.length<2||b.length<2){out.innerHTML='请填起始时间和结束时间。';return;}
-      var s1=+a[0]*60+ +a[1], e1=+b[0]*60+ +b[1];
+      var s1=parseT(s.value), e1=parseT(e.value);
+      if(s1===null||e1===null){out.innerHTML='请填起止时间，如 08:00 和 11:00。';return;}
       if(e1<=s1) e1+=1440;
       var raw=e1-s1, mins=raw-(hasEat?30:0);
       var n=parseFloat(q.value);
@@ -92,7 +101,14 @@
       calc();
     });
     btn.addEventListener('click',calc);
-    [s,e,q].forEach(function(el){el.addEventListener('input',calc);el.addEventListener('change',calc);});
+    [s,e].forEach(function(el){
+      el.addEventListener('input',calc);
+      el.addEventListener('blur',function(){
+        var m=parseT(this.value);
+        if(m!==null){var h=Math.floor(m/60), mi=m%60; this.value=(h<10?'0':'')+h+':'+(mi<10?'0':'')+mi; calc();}
+      });
+    });
+    q.addEventListener('input',calc); q.addEventListener('change',calc);
   })();
   </script>
 </section>
