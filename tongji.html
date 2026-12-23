@@ -147,8 +147,8 @@
       var n=parseFloat(q.value);
       if(!(mins>0)){out.innerHTML='扣除吃饭 30 分钟后时间不足，请检查起止时间。';return;}
       if(!(n>0)){out.innerHTML='请填入大于 0 的生产数。';return;}
-      var t1='总时间 '+fmt(raw)+(hasEat?'':'（未扣吃饭）');
-      var t2=hasEat?('已扣吃饭 30 分钟 · 实际 '+fmt(mins)):'';
+      var t1='总时间 '+fmt(raw)+'（'+raw+' 分钟）'+(hasEat?'':'（未扣吃饭）');
+      var t2=hasEat?('已扣吃饭 30 分钟 · 实际 '+fmt(mins)+'（'+mins+' 分钟）'):'';
       var spv=parseFloat(sp.value), extra='';
       if(spv>0){
         var pt=Math.ceil(n/spv), stop=raw-pt, over=stop<0;
