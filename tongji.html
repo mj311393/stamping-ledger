@@ -147,8 +147,8 @@
       var n=parseFloat(q.value);
       if(!(mins>0)){out.innerHTML='扣除吃饭 30 分钟后时间不足，请检查起止时间。';return;}
       if(!(n>0)){out.innerHTML='请填入大于 0 的生产数。';return;}
-      var t1='总时间 '+fmt(raw)+'（'+raw+' 分钟）'+(hasEat?'':'（未扣吃饭）');
-      var t2=hasEat?('已扣吃饭 30 分钟 · 实际 '+fmt(mins)+'（'+mins+' 分钟）'):'';
+      var t1='总时间 '+fmt(mins)+'（'+mins+' 分钟）'+(hasEat?'（已扣吃饭 30 分钟）':'（未扣吃饭）');
+      var t2=hasEat?('原始 '+fmt(raw)+'（'+raw+' 分钟）− 吃饭 30 分钟 = '+mins+' 分钟'):'';
       var spv=parseFloat(sp.value), extra='';
       if(spv>0){
         var pt=Math.ceil(n/spv), stop=mins-pt, over=stop<0;
@@ -156,7 +156,7 @@
         extra='<div class="aspm-line">生产时间 ＝ <span class="n2">'+pt+'</span> 分钟</div>'
           +'<div class="note">'+n+' 件 ÷ '+spv+' 次/分 ＝ '+(n/spv).toFixed(2)+' 分，向上取整</div>'
           +'<div class="aspm-line">总停机时间 ＝ <span class="n2">'+stop+'</span> 分钟</div>'
-          +'<div class="note">'+(hasEat?('实际时间 '+mins+' 分钟（总时间 '+raw+' − 吃饭 30）'):('总时间 '+raw+' 分钟'))+' − 生产时间 '+pt+' 分钟'+(over?'（生产时间超过总时间，停机按 0 计）':'')+'</div>';
+          +'<div class="note">总时间 '+mins+' 分钟 − 生产时间 '+pt+' 分钟'+(over?'（生产时间超过总时间，停机按 0 计）':'')+'</div>';
       }else{
         extra='<div class="note">填「实际冲次」可再算生产时间与总停机时间。</div>';
       }
